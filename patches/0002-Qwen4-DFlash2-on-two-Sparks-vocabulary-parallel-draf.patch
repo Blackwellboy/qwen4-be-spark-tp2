@@ -1,0 +1,91 @@
+From 85d06a0ddfcb1def3e26c06218a89beec98a5c54 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 04:51:10 +1100
+Subject: [PATCH 2/2] Qwen4 DFlash2 on two Sparks: vocabulary-parallel draft
+ head so both ranks draft the same tokens (debug: HIBANA_DEBUG_DRAFTS)
+
+---
+ hibana/cli.py                  |  2 +-
+ hibana/proposers/draft_head.py |  6 ++++++
+ hibana/proposers/factory.py    | 12 +++++++++++-
+ hibana/proposers/parallel.py   | 11 +++++++++++
+ 4 files changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/hibana/cli.py b/hibana/cli.py
+index 9bd4711..102b9c9 100644
+--- a/hibana/cli.py
++++ b/hibana/cli.py
+@@ -144,7 +144,7 @@ def run_engine(args, parser) -> int:
+             parser.error("tensor parallel serves the 27B and Flash-Next")
+         if family == "qwen38" and args.spec and args.proposer == "mtp":
+             parser.error("the 27B serves tensor-parallel with DFlash2, not MTP")
+-        if family == "flashnext" and args.spec and args.proposer == "dflash2":
++        if family == "flashnext" and target != "qwen4" and args.spec and args.proposer == "dflash2":
+             parser.error("Flash-Next serves DFlash2 on one Spark: serve MTP tensor-parallel")
+     # One configuration for the process: the environment with the command line applied.
+     engine_config.install(cfg.replace(spec=str(args.spec), proposer=args.proposer, traces=traces, traces_max_mib=max_mib, draft_dir=draft_dir,
+diff --git a/hibana/proposers/draft_head.py b/hibana/proposers/draft_head.py
+index b73d532..ac56c89 100644
+--- a/hibana/proposers/draft_head.py
++++ b/hibana/proposers/draft_head.py
+@@ -272,6 +272,12 @@ class VocabParallelHead:
+             out_ids = cand.gather(-1, order)
+         return out_ids.view(*x.shape[:-1], r), out_v.view(*x.shape[:-1], r)
+ 
++    def topk(self, x: torch.Tensor, k: int) -> tuple[torch.Tensor, torch.Tensor]:
++        """`ShortlistHead.topk` across the ranks (DFlash2's selector): (BF16 logits [..., k], global ids [..., k]),
++        identical on every rank."""
++        ids, values = self.candidates(x, k)
++        return values.to(torch.bfloat16), ids
++
+     def argmax_confidence(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+         """The argmax and the softmax top-1 probability and margin over the whole vocabulary: each rank's
+         log-sum-exp and best two, combined."""
+diff --git a/hibana/proposers/factory.py b/hibana/proposers/factory.py
+index c3fe874..503e434 100644
+--- a/hibana/proposers/factory.py
++++ b/hibana/proposers/factory.py
+@@ -67,7 +67,17 @@ def create(proposer, k, model, context, num_pages, *, draft_precision='bf16', dr
+         adapter = ParallelProposer(cls(snapshot, model, context.max_context, precision=draft_precision), context, k, proposer)
+         from hibana.engine.config import current
+         cfg = current()
+-        if cfg.draft_head != "fp8" and not cfg.w3_decode and cls is ParallelDraftModel and model.target.name == "qwen4" \
++        from hibana.distributed import get_tp_info
++        tp = get_tp_info().size > 1
++        if tp and cls is ParallelDraftModel and model.target.name == "qwen4":
++            # Two Sparks: the lm_head is vocabulary-parallel, so a ShortlistHead over it would see only this rank's half
++            # of the vocabulary (local ids, different drafts per rank). The vocabulary-parallel head proposes each
++            # rank's best and agrees on the pick, so every rank drafts the same tokens.
++            from hibana.proposers.draft_head import VocabParallelHead
++            top_k = json.loads((snapshot / 'config.json').read_text())['dflash_config']['selector_top_k']
++            adapter.model.draft_head = VocabParallelHead(model.lm_head, cfg.draft_head,
++                                                         max(cfg.draft_head_rescore, 4 * top_k) if cfg.draft_head != "fp8" else 0)
++        elif cfg.draft_head != "fp8" and not cfg.w3_decode and cls is ParallelDraftModel and model.target.name == "qwen4" \
+                 and not getattr(model, "tensor_parallel", False):
+             # Qwen4 (no 3-bit decode copies): the selector's top-k from a low-bit copy of the lm_head, its shortlist
+             # rescored by the FP8 rows; the shortlist is 4x the top-k, so the exact top-k is nearly always on it
+diff --git a/hibana/proposers/parallel.py b/hibana/proposers/parallel.py
+index 11a6b48..d3d1861 100644
+--- a/hibana/proposers/parallel.py
++++ b/hibana/proposers/parallel.py
+@@ -479,6 +479,17 @@ class ParallelProposer:
+         if not sampled:
+             from hibana.kernels.draft_selection import greedy_lattice
+             tokens = greedy_lattice(candidates, scores)
++            import os as _os
++            if _os.environ.get("HIBANA_DEBUG_DRAFTS") == "1":
++                import torch.distributed as _dist
++                from hibana.distributed import get_tp_info as _tpi
++                if _tpi().size > 1:
++                    _t = tokens.clone(); _dist.broadcast(_t, 0)
++                    _f = inputs.tokens.clone(); _dist.broadcast(_f, 0)
++                    _h = hidden.float().sum().reshape(1); _h0 = _h.clone(); _dist.broadcast(_h0, 0)
++                    if _tpi().rank == 1:
++                        print(f"DRAFTDBG same_drafts={bool(torch.equal(_t, tokens))} same_inputs={bool(torch.equal(_f, inputs.tokens))} "
++                              f"hidden_sum r0={_h0.item():.4f} r1={_h.item():.4f} r1_drafts={tokens.tolist()} r0_drafts={_t.tolist()}", flush=True)
+             return Proposal(tokens, acceptance=self.acceptance(candidates, scores, tokens) if self.score_drafts else None)
+         # One batched walk of the lattice for every row (rejection.sample_lattice): each step draws from the
+         # request's law over the candidates that follow its previous choice, with the request's own generator.
+-- 
+2.43.0
+
