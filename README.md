@@ -25,6 +25,22 @@ What this means:
 - **Long prompts:** two Sparks read a 108K-token prompt in 16.7 s (about 6,500 tok/s), against 25.6 s on one Spark.
 - **Quality** matches one Spark: GSM8K 97.0%, MMLU-Pro 79.5%, tool calls 7/7, thinking split 5/5.
 
+## Why two Sparks are slower than one for a single user
+
+Basalt, our fastest one-Spark engine, has no tensor parallel, so TP2 uses Hibana, which is about 25% slower per Spark.
+Qwen4-35B-A3B only touches ~3B parameters per token, so halving the weights saves little, while every speculative
+round adds a replicated drafter and about 80 network all-reduces. Result: 24.4 ms per round at 3.47 tokens, about 140
+tok/s, against 158 on one Spark. Two Sparks win on prompt reading and on per-user speed with many users.
+Full reasoning in `docs/NOTES.md`.
+
+## Other builds checked
+
+- **JMNI-Labs (Hyperflare/Flare):** their headline numbers (760 tok/s, 29K prefill) are RTX 5090 numbers. On one
+  Spark their Qwen4 build does 75 tok/s sustained / 138 coding peak, under our 158 (code 197). They have no Qwen4 TP2
+  build; their two-Spark build is Qwen3.8 Flash Next at 145 coding peak. Details in `docs/NOTES.md`.
+- **joeynyc:** no public Qwen4 TP2 build (76 GitHub repos and Hugging Face checked).
+- **vLLM (claidler recipe, RoCEnante all-reduce):** being measured on our weights; results will be added here.
+
 ## Setup
 
 1. Both Sparks: ConnectX-7 linked, passwordless ssh from head to worker, the same user-independent paths. Copy our
