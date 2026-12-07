@@ -20,7 +20,7 @@ Greedy, thinking off, 400-token answers, measured 7 Dec 2026 with `bench/tpbench
 
 | | 1 user (code / prose / chat) | 4 users | 8 users | 16 users | 32 users | 64 users | 108K-token prompt: read |
 |---|---|---|---|---|---|---|---|
-| **This recipe, two Sparks** | **168-184 (221-229 / 125-135 / 126-147)** | **280-345** | **400-440** | **537-827** | **901-1,155** | 938-1,136 | **16.6 s** |
+| **This recipe, two Sparks** | **168-184 (221-229 / 125-135 / 126-144)** | **280-345** | **400-440** | **537-827** | **901-1,155** | 938-1,136 | **16.6 s** |
 | Same engine, one Spark | 126 (160 / 91 / 91) | 200-246 | 246-291 | 382-507 | 585-719 | | 19.6-22 s |
 | Our Basalt build, one Spark, same bench | 158 (197 / 123 / 122) | 146-162 | 201-210 | 201-207 | | | 25.6 s |
 
@@ -86,7 +86,7 @@ Heat: one Spark reached 88 °C at the end of an hour of back-to-back benchmarks.
 
 ## What we tried that did not help
 
-16 variations of this recipe, one-user speed (`results/2026-12-07/vsweep*.log`). Everything landed at 164-179 tok/s,
+15 variations of this recipe, one-user speed (`results/2026-12-07/vsweep*.log`). Everything landed at 164-179 tok/s,
 which is within run-to-run noise:
 
 - MoE kernels Marlin and auto: no change. FlashInfer b12x breaks the output on this checkpoint.
