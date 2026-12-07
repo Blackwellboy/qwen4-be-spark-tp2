@@ -293,3 +293,15 @@ Two rounds each, alternating, same recipe otherwise:
 
 Small, consistent gain on code (241 both rounds vs 218-233) and 2-7% at 4-16 users; prose and chat unchanged. Matches
 its offline acceptance (+0.6% overall, +1.8% on code). The final checkpoint will be tested when it lands.
+
+## 8 Dec: final BE-matched DFlash2 drafter on TP2 (run5, EMA step ~1340, sha256 3d235e14…)
+
+Alternating rounds, same recipe otherwise:
+
+| | 1 user all (code / prose / chat) | 4 users | 16 users |
+|---|---|---|---|
+| BE-matched final a / b / c | 167 / 170 / 173 (227-242 / 127-141 / 128-147) | 314 / 342 / 304 (mean 320) | 573 / 582 / 586 (mean 580) |
+| RadixArk stock c / d | 167 / 172 (229-240 / 134 / 132-138) | 293 / 288 (mean 290) | 562 / 542 (mean 552) |
+
+One user: no change. Several users: +10% at 4 and +5% at 16, consistent across rounds (fewer rejected drafts matter
+more when the GPU is shared). Greedy output is unchanged by the drafter (speculative decoding verifies every token).
