@@ -149,3 +149,22 @@ Qwen4-35B-A3B-WARMIND-DUO-FLARE, Qwen3.8-Flash-Next-CSF-QAD-FLARE (has the only 
   they lead us on one Spark.
 - **Verdict:** on Sparks, JMNI does not beat our builds; their impressive numbers are 5090 numbers. A fair head-to-head
   would need Flare built from NVIDIA/hyperflare-inference main and run on our tpbench; queued after vLLM.
+
+## 7 Dec: other two-Spark builds found on X / GitHub / HF (their own numbers, not re-run by us)
+
+Searched X (posts via web search; twitter-cli not signed in), GitHub and Hugging Face for any 2x Spark build.
+
+| Build | Engine | 1 user | Many users | Long prompt | Notes |
+|---|---|---|---|---|---|
+| **Ours, Hibana TP2 fast** (tpbench, greedy) | Hibana + 2 patches, DFlash2 | 136-147 (code 181-199, prose 101-109) | 16: 580-731 | 108K in 16.7 s | our uncensored BE NVFP4 |
+| **Ours, Hibana TP2 throughput** | Hibana, MTP | 105 | 16: 674-824, 64: 1,272-1,328, 128: up to 1,799 | | |
+| [cfkydev/Qwen4-35B-A3B-NVFP4-DGX-Spark](https://huggingface.co/cfkydev/Qwen4-35B-A3B-NVFP4-DGX-Spark) | SGLang (lmsysorg/sglang:qwen4) + SM121 kernels + DFlash2, TP=2 | JSON 249 / code 162 / math 122 / prose 97 | C=16 303 total | 128K 23.5 s (5,882 tok/s), 1M verified | best Qwen4 TP2 found; their 1x Spark: code 122, prose 65 |
+| [JimmyHungTW/..._For_2_GB10](https://github.com/JimmyHungTW/Qwen4-35B-FP8-DGX-Spark_For_2_GB10) (fork of MiaAI-Lab) | TensorFold TP=2, MTP only | 102-108 | 4: 254, 8: 368, 16: 402 | | DFlash2 only works single-GPU there |
+| [claidler/qwen4-35b-a3b-dgx-spark](https://github.com/claidler/qwen4-35b-a3b-dgx-spark) | vLLM TP=2 + RoCEnante all-reduce + DFlash2 | claims ~234 | | | being measured by us on our weights |
+| JMNI-Labs | Flare | no Qwen4 TP2 (Qwen3.8 Flash Next TP2: 145 coding peak) | | | see section above |
+| [blazux issue #52](https://github.com/blazux/qwen3.8-Flash-DGX/issues/52), [ai-muninn](https://ai-muninn.com/en/blog/qwen38-flash-next-tp2-two-dgx-sparks), [0xSero Inkling](https://github.com/0xSero/Inkling-Small-2-Sparks), [tonyd2wild DeepSeek](https://github.com/tonyd2wild/DeepSeek-V4.1-Flash-TP2-and-TP4-DGX-Sparks) | various | 40-90 | | | other models; typical TP2 gain on one user is 1.2-1.5x |
+
+Read: nobody public reports a Qwen4 TP2 single-user number above ours except cfkydev's JSON (249, a very easy-to-draft
+prompt) and claidler's claim. On code/prose/multi-user we are ahead of every published TP2 build. Ideas worth
+taking from cfkydev: Marlin W4A16 decode MoE + CUTLASS W4A4 prefill MoE split at M=256, single-shot packed draft
+AllGather, 40,960-token pruned draft vocab (lxe/q4x).
