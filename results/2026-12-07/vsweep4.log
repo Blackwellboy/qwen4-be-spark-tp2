@@ -1,0 +1,30 @@
+=== head-nvfp4: QC=qc-trunk-head4.json
+ERROR: timed out waiting for vLLM readiness
+(EngineCore pid=92) ERROR 12-07 09:46:35 [core.py:1796]     raise e from None
+(EngineCore pid=92) ERROR 12-07 09:46:35 [core.py:1796] Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+=== spec6: NUM_SPEC=6
+✓ Qwen4 ready in 206s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-spec6 one user: all 176.65 | code 222.45 prose 132.45 structured 211.55 chat 146.8
+vs-spec6 4 users: total [313.4] | per-stream median [107.0] worst 68.3 | first word max 0.11s
+vs-spec6 16 users: total [577.2] | per-stream median [54.9] worst 40.1 | first word max 1.06s
+temps: dexter 69 nothuman 53
+=== combo: NUM_SPEC=5 KV_DTYPE=fp8 BLOCK_SIZE=2304 MAX_BATCHED=16384
+✓ Qwen4 ready in 211s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-combo one user: all 178.45 | code 211.39999999999998 prose 132.0 structured 202.3 chat 136.2
+vs-combo 4 users: total [309.7] | per-stream median [100.4] worst 80.5 | first word max 0.11s
+vs-combo 16 users: total [612.6] | per-stream median [57.5] worst 40.2 | first word max 0.85s
+temps: dexter 71 nothuman 53
+=== blackfrost-drafter: DFLASH_DIR=/mnt/models/Models/Qwen4-35B-A3B/_drafter-matched/blackfrost-cyberfrost-dflash2
+✓ Qwen4 ready in 212s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-blackfrost-drafter one user: all 170.4 | code 229.55 prose 129.6 structured 217.8 chat 126.15
+vs-blackfrost-drafter 4 users: total [307.7] | per-stream median [97.5] worst 73.8 | first word max 0.09s
+vs-blackfrost-drafter 16 users: total [566.6] | per-stream median [56.7] worst 39.2 | first word max 1.06s
+temps: dexter 72 nothuman 52
+=== base3: 
+✓ Qwen4 ready in 209s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-base3 one user: all 183.8 | code 225.89999999999998 prose 124.65 structured 215.55 chat 126.4
+vs-base3 4 users: total [286.1] | per-stream median [98.3] worst 64.3 | first word max 0.09s
+vs-base3 16 users: total [581.0] | per-stream median [60.2] worst 41.2 | first word max 1.0s
+temps: dexter 71 nothuman 53
+SWEEPDONE

@@ -20,7 +20,7 @@ Greedy, thinking off, 400-token answers, measured 7 Dec 2026 with `bench/tpbench
 
 | | 1 user (code / prose / chat) | 4 users | 8 users | 16 users | 32 users | 64 users | 108K-token prompt: read |
 |---|---|---|---|---|---|---|---|
-| **This recipe, two Sparks** | **168-180 (221-229 / 128-135 / 133-144)** | **305-345** | **400-440** | **537-827** | **901-1,155** | 938-1,136 | **16.6 s** |
+| **This recipe, two Sparks** | **168-184 (221-229 / 125-135 / 126-147)** | **280-345** | **400-440** | **537-827** | **901-1,155** | 938-1,136 | **16.6 s** |
 | Same engine, one Spark | 126 (160 / 91 / 91) | 200-246 | 246-291 | 382-507 | 585-719 | | 19.6-22 s |
 | Our Basalt build, one Spark, same bench | 158 (197 / 123 / 122) | 146-162 | 201-210 | 201-207 | | | 25.6 s |
 
@@ -49,7 +49,7 @@ N/2 users and doubled it (the two boxes share nothing).
 
 | Users | TP2: total (each user) | Two separate: total (each user) | Better |
 |---|---|---|---|
-| 1 | 168-180 | 126 (158 with Basalt) | TP2 |
+| 1 | 168-184 | 126 (158 with Basalt) | TP2 |
 | 4 | 313-345 (103-128) | 217-335 (75-108) | TP2 |
 | 8 | 400-440 (61-73) | 399-491 (62-82) | about equal |
 | 16 | 568-827 (57-68) | 493-583 (35-48) | TP2 |
@@ -71,6 +71,7 @@ WORKER=192.168.110.14 ./setup.sh   # claidler at the tested commit + patch, vLLM
 ```
 
 OpenAI-compatible API at `http://127.0.0.1:8000/v1`, model name `qwen-4`. The first start takes about 4 minutes.
+Tested from a fresh clone on 7 Dec: `setup.sh` then `./serve.sh fast` gave 174 tok/s for one user and 280 at 4 users.
 Thinking is on by default. Turn it off per request with `"chat_template_kwargs": {"enable_thinking": false}`. vLLM
 returns the thinking in the `reasoning` field.
 
@@ -85,10 +86,12 @@ Heat: one Spark reached 88 °C at the end of an hour of back-to-back benchmarks.
 
 ## What we tried that did not help
 
-12 settings on top of this recipe, one-user speed (`results/2026-12-07/vsweep*.log`). Everything landed at 164-179 tok/s,
+16 variations of this recipe, one-user speed (`results/2026-12-07/vsweep*.log`). Everything landed at 164-179 tok/s,
 which is within run-to-run noise:
 
 - MoE kernels Marlin and auto: no change. FlashInfer b12x breaks the output on this checkpoint.
+- Blackfrost's matched DFlash2 drafter instead of RadixArk's: 170 (same). Settings combined (depth 5, FP8 KV, 16K batch): 178 (same).
+  Drafter depth 6: 177 (same). NVFP4 output head: vLLM fails to start with it.
 - Drafter depth 5 or 9 instead of 7, FP8 instead of NVFP4 KV cache, BF16 draft head, skinny GEMM off, prefill batch 16K.
 - The one setting that matters is the RoCE all-reduce. With plain NCCL, speed drops 7-10% (157).
 

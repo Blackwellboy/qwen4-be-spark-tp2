@@ -264,3 +264,18 @@ Read: every knob lands within run-to-run noise (165-180) except RoCEnante all-re
 (one Spark: ~26 ms). The remaining levers are a better-matched drafter (the speed thread is training one on BE's own
 outputs; candidates will be tested here) or kernel work. Sweep 4 (NVFP4 lm_head, depth 6, combined) is queued.
 Script: `tp2/vsweep.sh`.
+
+## 7 Dec, 20:45-21:15 AEDT: sweep 4, Blackfrost's drafter, fresh-clone test
+
+| Config | 1 user all (code / prose / chat) | 4 users | 16 users |
+|---|---|---|---|
+| lm_head NVFP4 weight-only | vLLM fails at engine init | | |
+| NUM_SPEC=6 | 177 (222 / 132 / 147) | 313 | 577 |
+| combo: NUM_SPEC=5, KV fp8, MAX_BATCHED=16384 | 178 (211 / 132 / 136) | 310 | 613 |
+| Blackfrost matched DFlash2 (`_drafter-matched/blackfrost-cyberfrost-dflash2`) | 170 (230 / 130 / 126) | 308 | 567 |
+| base repeat | 184 (226 / 125 / 126) | 286 | 581 |
+
+All within noise of the base (168-184 across four base runs). Blackfrost's drafter (matched to their own finetune) is no
+better than RadixArk's on our weights. Fresh-clone test of the release repo on dexter + nothuman: `setup.sh` (weights
+already present, reused) then `./serve.sh fast`: ready in 209 s, 174 tok/s one user (code 221, prose 135, chat 133),
+280 at 4 users; `./serve.sh stop` stopped both.
