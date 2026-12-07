@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TP2 vs one-Spark bench for any OpenAI-compatible endpoint (Hibana, vLLM, Basalt).
-usage: tpbench.py URL MODEL NAME OUT.jsonl [--one] [--users 4,8,16,64] [--long 32768,131072] [--think] [--sampled] [--tokens 400]
+usage: tpbench.py URL[,URL2...] MODEL NAME OUT.jsonl [--one] [--users 4,8,16,64] [--long 32768,131072] [--think] [--sampled] [--tokens 400]
 Every request gets a fresh unique prompt (a random tag up front), so no prefix cache helps.
 One user: per-request decode tok/s = (tokens-1)/(last-first token), median by kind (code, prose, structured, chat).
 N users: N requests at once, 2 reps; total = all tokens / wall time; per-stream median and worst; first word max.
@@ -40,7 +40,7 @@ WORDS = ("river stone market winter engine garden letter mountain signal harbor 
 def tag(): return f"[ref {random.getrandbits(48):012x}] "
 
 
-def stream(a, q, mx):
+def stream(a, q, mx, url=None):
     kw = {"chat_template_kwargs": {"enable_thinking": a.think, "reasoning_effort": "high" if a.think else "off"}}
     if a.think:
         kw["reasoning_effort"] = "high"
@@ -48,7 +48,7 @@ def stream(a, q, mx):
          "stream_options": {"include_usage": True}, **kw}
     b.update({"temperature": 0.7, "top_p": 0.95} if a.sampled else {"temperature": 0})
     t0 = time.perf_counter(); first = last = None; n = p = 0
-    req = urllib.request.Request(a.url + "/v1/chat/completions", json.dumps(b).encode(), {"Content-Type": "application/json"})
+    req = urllib.request.Request((url or a.urls[0]) + "/v1/chat/completions", json.dumps(b).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=7200) as f:
         for l in f:
             if not l.startswith(b"data: ") or b"[DONE]" in l: continue
@@ -70,9 +70,9 @@ def main():
     ap.add_argument("--long", default=""); ap.add_argument("--think", action="store_true")
     ap.add_argument("--sampled", action="store_true"); ap.add_argument("--tokens", type=int, default=400)
     ap.add_argument("--reps", type=int, default=2)
-    a = ap.parse_args(); a.url = a.url.rstrip("/")
+    a = ap.parse_args(); a.urls = [u.rstrip("/") for u in a.url.split(",")]  # comma list = round-robin load balancer
     meta = {"name": a.name, "url": a.url, "time": time.strftime("%F %T"), "think": a.think, "sampled": a.sampled, "tokens": a.tokens}
-    stream(a, tag() + "Write one sentence about the sea.", 60)
+    for u in a.urls: stream(a, tag() + "Write one sentence about the sea.", 60, u)
     def save(row):
         open(a.out, "a").write(json.dumps({**meta, **row}) + "\n")
     if a.one:
@@ -89,7 +89,7 @@ def main():
         for rep in range(a.reps):
             ps = [tag() + P[(i * 7 + rep * 3 + n) % len(P)] for i in range(n)]
             t = time.perf_counter()
-            with ThreadPoolExecutor(n) as ex: xs = list(ex.map(lambda q: stream(a, q, a.tokens), ps))
+            with ThreadPoolExecutor(n) as ex: xs = list(ex.map(lambda iq: stream(a, iq[1], a.tokens, a.urls[iq[0] % len(a.urls)]), enumerate(ps)))
             sp = [x["tok_s"] for x in xs if x["tok_s"]]
             reps.append({"total": round(sum(x["n"] for x in xs) / (max(x["last"] for x in xs) - min(x["t0"] for x in xs)), 1),
                          "median": round(st.median(sp), 1), "worst": min(sp), "first_word_max": max(x["ttft"] or 0 for x in xs)})

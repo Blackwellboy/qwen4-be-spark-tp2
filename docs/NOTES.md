@@ -168,3 +168,73 @@ Read: nobody public reports a Qwen4 TP2 single-user number above ours except cfk
 prompt) and claidler's claim. On code/prose/multi-user we are ahead of every published TP2 build. Ideas worth
 taking from cfkydev: Marlin W4A16 decode MoE + CUTLASS W4A4 prefill MoE split at M=256, single-shot packed draft
 AllGather, 40,960-token pruned draft vocab (lxe/q4x).
+
+## 7 Dec, 15:00 AEDT: vLLM TP2 (claidler recipe) on our uncensored FP8 — the new two-Spark leader
+
+claidler/qwen4-35b-a3b-dgx-spark, image vllm/vllm-openai:qwen4, profile `dflash2-4bit` (load-time NVFP4 weight-only trunk,
+MXFP4 experts, FP8 lm_head, NVFP4 KV block 1344, DFlash2 k=7), RoCEnante all-reduce on both rails, our
+`Ours-Heretic-FP8-patched` weights, dexter head + nothuman worker.
+
+Getting it up: the worker read the 56 GB checkpoint from the NAS at ~80 MB/s and vLLM's 600 s engine-ready timeout
+killed it twice (and start.sh drops the page cache, so prewarming did not help). Fix: export dexter's local copy
+read-only over NFS on the 200G link (`exportfs -o ro ... 192.168.110.14:/srv/qtp/models/fp8`, 1.5 GB/s) and mount it on
+nothuman at /mnt/qtp-fp8. Also set `VLLM_ENGINE_READY_TIMEOUT_S` (an env var, not a CLI flag). Ready in 350 s.
+KV: 15.1M tokens, 1M context per request, 14x concurrency at 1M.
+
+| tpbench (greedy, thinking off, 400 tok) | 1 user (code / prose / structured / chat) | 4 users total (per stream) | 8 users | 16 users | 27K: read / decode | 108K: read / decode |
+|---|---|---|---|---|---|---|
+| **vLLM TP2 dflash2-4bit** | **189 (226 / 119 / 224 / 143)** | **294-392 (107-128)** | **376-482 (60-82)** | 603-769 (57-66) | 4.2 s / 144-265 | 17.0 s / 146-270 |
+| Hibana TP2 fast d7 | 136-147 (181-199 / 101-109) | 230-284 | 362-414 | 580-731 | 3.9 s / 100-188 | 16.7 s / 93-194 |
+| Basalt one Spark | 158 (197 / 123 / - / 122) | 146-162 | 201-210 | 201-207 | 6.1 s / 123-219 | 25.6 s / 121-222 |
+
+Quality (same qual scripts, greedy): GSM8K 196/200 (98.0%), MMLU-Pro 155/200 (77.5%, vs 79.5-80.5% for Hibana/Basalt;
+2-3 items, may be the load-time 4-bit), tools 7/7, thinking 5/5 (vLLM returns the thought as `reasoning`, not
+`reasoning_content`; qual2.py accepts both).
+
+**Read:** vLLM TP2 is the first two-Spark build faster than our best one-Spark build for one user: 189 vs 158 (+20%),
+code 226 vs 197, and 1.3x Hibana TP2. It also leads at 4 and 8 users. claidler's claimed 234 is on stock FP8 with their
+own prompts; on our harness and weights it is 189 overall, 226 on code.
+
+## 7 Dec, 15:30-16:25 AEDT: precision variants, our own weights in vLLM, and TP2 vs two separate Sparks
+
+### vLLM TP2 variants (tpbench one user, greedy; qual = same scripts)
+
+| vLLM TP2 build | 1 user (code / prose / chat) | 4 users | 16 users | GSM8K | MMLU-Pro |
+|---|---|---|---|---|---|
+| claidler dflash2-4bit on our FP8 (MXFP4 experts at load) | 168-189 (226-230 / 118-119 / 123-143) | 294-392 | 579-772 | 98.0% | 77.5% |
+| claidler dflash2-fp8exp on our FP8 (FP8 experts) | 152 (196 / 114 / 110) | 233-278 | 435-601 | 99.0% | 79.5% |
+| our NVFP4 checkpoint as-is (lossless profile, BF16 trunk) | 140 (181 / 102 / 110) | 258-301 | 500-739 | 98.0% | 81.5% |
+| **our NVFP4 experts + NVFP4 weight-only trunk at load + FP8 lm_head** | **168-180 (221-226 / 128-130 / 137-144)** | **313-345** | **568-827** | **98.5%** | **81.5%** |
+
+The winner keeps our own calibrated mixed-precision experts (the standing rule) and only quantizes the dense trunk at
+load. It matches the 4-bit build's speed and has the best quality of any build (thinking 5/5, tools 7/7). Recipe:
+claidler `--lossless` + `MOE_BACKEND_OVERRIDE=auto` + `QUANT_CONFIG_OVERRIDE=qc-trunk4.json` (patch 0003 adds the
+override). 64-seat version: 8 users 400-440, 32 users 901-1,155, 64 users 938-1,136; 27K read 4.0 s, 108K read 16.6 s
+(decode 123-255). KV 14.5M tokens, 1M context per request.
+
+### TP2 vs two separate Sparks (Aaron's question), same build, same harness
+
+"Two separate Sparks" = each Spark serves its own copy behind a round-robin balancer, so N users = N/2 per Spark;
+measured on one Spark (dexter, single mode, 5.8M KV, 262K context per request by default) and doubled, since the two
+boxes share nothing.
+
+| Users | TP2: total (each user) | Two separate: total (each user) | Better |
+|---|---|---|---|
+| 1 | 168-180 | 126 (or 158 with Basalt) | **TP2** (+7-40%) |
+| 4 | 313-345 (103-128) | 217-335 (75-108) | **TP2** |
+| 8 | 400-440 (61-73) | 399-491 (62-82) | tie |
+| 16 | 568-827 (57-68) | 493-583 (35-48) | **TP2** (+40% per user) |
+| 32 | 901-1,155 (38-47) | 764-1,013 (34-40) | **TP2** (slightly) |
+| 64 | 938-1,136 (17-23) | 1,170-1,439 (24-31) | **two separate** (+25%) |
+| 108K prompt read | 16.6 s | 19.6-22 s | TP2 |
+| Context | 14.5M KV tokens in one pool, 1M per request | 2 x 5.8M, 262K per request by default | TP2 |
+
+Answer: up to ~32 users TP2 is as good or better (faster single replies, faster long prompts, one big memory pool for
+long contexts). From ~48-64 users up, two separate copies give more total tokens and keep serving if one box fails.
+Hibana throughput on TP2 scales further (64 users 1,272-1,328, 128 users up to 1,799) than vLLM TP2 at 64 seats.
+
+### Infra notes
+- dexter's old `~/qwen4-nvfp4/out/Ours-Heretic-NVFP4-s6t149` was moved off by the storage cleanup; a local copy now lives
+  at dexter `/srv/qtp/models/ours-nvfp4` (44 GB) and `/srv/qtp/models/ours` points to it (Hibana TP2 uses that path).
+- Temporary NFS exports/mounts used for the worker were removed afterwards; nothuman's links point back at the NAS.
+- dexter reached 88 C at the end of the one-Spark sweep (limit), then cooled to 65 C after stopping.
