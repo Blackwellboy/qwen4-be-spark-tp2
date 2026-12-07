@@ -1,0 +1,1 @@
+{"targets":{"re:.*\\.linear_attn\\.(in_proj_qkvz|in_proj_qkv|in_proj_z|out_proj)$":"nvfp4_weight_only","re:.*\\.self_attn\\.(qkv_proj|q_proj|k_proj|v_proj|o_proj)$":"nvfp4_weight_only","re:.*\\.self_attn\\.indexer\\.index_qk_proj$":"nvfp4_weight_only","re:.*\\.mlp\\.shared_expert\\.(gate_up_proj|down_proj)$":"nvfp4_weight_only","re:.*lm_head$":"fp8_per_channel"}}

@@ -1,0 +1,21 @@
+diff --git a/start.sh b/start.sh
+index 7829d16..e0ff73e 100755
+--- a/start.sh
++++ b/start.sh
+@@ -186,6 +186,7 @@ case "$PROFILE" in
+         ;;
+ esac
+ [ "$DFLASH_DRAFT_HEAD" = "off" ] && DFLASH_DRAFT_HEAD=""
++[ -n "${QUANT_CONFIG_OVERRIDE:-}" ] && QUANT_CONFIG="$QUANT_CONFIG_OVERRIDE"
+ 
+ # Verify local overlays and model directories before stopping anything
+ (cd "$OVERLAY_DIR" && sha256sum -c SHA256SUMS >/dev/null) || {
+@@ -479,7 +480,7 @@ done; [ -n "$best" ] && echo "$best"; true'
+             -e NCCL_IGNORE_CPU_AFFINITY=1
+             -e NCCL_CUMEM_ENABLE=0
+             -e NCCL_NVLS_ENABLE=0
+-            -e NCCL_MAX_NCHANNELS=4)
++            -e NCCL_MAX_NCHANNELS=4 -e VLLM_ENGINE_READY_TIMEOUT_S=3600)
+         [ -n "$gid" ] && a+=(-e "NCCL_IB_GID_INDEX=$gid")
+         a+=("$IMAGE" /models/qwen4
+             --served-model-name "$SERVED"
