@@ -18,7 +18,7 @@ MODE=${1:-fast}
 cd "$CLAIDLER"
 git apply --check "$HERE/../patches/0003-claidler-start-quant-override-and-timeout.patch" 2>/dev/null &&
     git apply "$HERE/../patches/0003-claidler-start-quant-override-and-timeout.patch"
-export QUANT_CONFIG_OVERRIDE="$(cat "$HERE/qc-trunk4.json")" MOE_BACKEND_OVERRIDE=auto MODEL_DIR DFLASH_DIR
+export QUANT_CONFIG_OVERRIDE="$(cat "$HERE/qc-trunk4.json")" MOE_BACKEND=humming MODEL_DIR DFLASH_DIR
 case "$MODE" in
     fast)       MAX_SEQS=16 WORKER_HOST="${PEER:?}" ./start.sh --lossless ;;
     throughput) MAX_SEQS=64 WORKER_HOST="${PEER:?}" ./start.sh --lossless ;;
