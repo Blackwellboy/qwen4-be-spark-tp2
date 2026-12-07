@@ -238,3 +238,29 @@ Hibana throughput on TP2 scales further (64 users 1,272-1,328, 128 users up to 1
   at dexter `/srv/qtp/models/ours-nvfp4` (44 GB) and `/srv/qtp/models/ours` points to it (Hibana TP2 uses that path).
 - Temporary NFS exports/mounts used for the worker were removed afterwards; nothuman's links point back at the NAS.
 - dexter reached 88 C at the end of the one-Spark sweep (limit), then cooled to 65 C after stopping.
+
+## 7 Dec, 17:20-18:20 AEDT: pushing vLLM TP2 further (12-config sweep, tpbench --one --users 4,16 --reps 1)
+
+Base = our NVFP4 experts, Humming MoE (W4A16), trunk NVFP4 weight-only at load, FP8 lm_head, DFlash2 k=7 with NVFP4
+draft head, NVFP4 KV, RoCEnante all-reduce, 16 seats. (Correction: claidler's env name is `MOE_BACKEND`, not
+`MOE_BACKEND_OVERRIDE`; the earlier "winner" runs therefore used Humming, the lossless profile's default.)
+
+| Config | 1 user all (code / prose / chat) | 4 users | 16 users |
+|---|---|---|---|
+| base | 169 (229 / 135 / 133) | 305 | 537 |
+| MOE_BACKEND=marlin | 169 (226 / 122 / 140) | 296 | 568 |
+| MOE_BACKEND=auto | 164 (212 / 121 / 124) | 273 | 516 |
+| MOE_BACKEND=flashinfer_b12x | broken (code 54, chat 56; degenerate output) | 168 | 426 |
+| NUM_SPEC=5 | 173 (208 / 128 / 132) | 310 | 617 |
+| NUM_SPEC=9 | 173 (211 / 126 / 126) | 260 | 513 |
+| KV fp8 (block 2304) | 179 (231 / 134 / 131) | 309 | 546 |
+| draft head off (BF16) | 167 (230 / 131 / 131) | 296 | 550 |
+| SKINNY_GEMM=0 | 171 (228 / 134 / 122) | 300 | 544 |
+| ROCE_ALLREDUCE=0 (NCCL) | **157 (204 / 113 / 123)** | 304 | 510 |
+| MAX_BATCHED=16384 | 165 (217 / 135 / 137) | 317 | 560 |
+
+Read: every knob lands within run-to-run noise (165-180) except RoCEnante all-reduce (+7-10%, already on) and b12x
+(broken on our checkpoint). Spec metrics: mean acceptance 3.1-3.5 tokens per round, ~19.5 ms per round at one user
+(one Spark: ~26 ms). The remaining levers are a better-matched drafter (the speed thread is training one on BE's own
+outputs; candidates will be tested here) or kernel work. Sweep 4 (NVFP4 lm_head, depth 6, combined) is queued.
+Script: `tp2/vsweep.sh`.
