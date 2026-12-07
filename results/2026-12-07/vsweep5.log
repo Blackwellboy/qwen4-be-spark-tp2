@@ -1,0 +1,25 @@
+=== be5-a: DFLASH_DIR=/srv/qtp/models/dflash-be5
+✓ Qwen4 ready in 209s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-be5-a one user: all 169.1 | code 240.75 prose 135.1 structured 219.75 chat 137.55
+vs-be5-a 4 users: total [322.0] | per-stream median [105.0] worst 69.0 | first word max 0.09s
+vs-be5-a 16 users: total [579.1] | per-stream median [59.2] worst 41.0 | first word max 1.02s
+temps: dexter 67 nothuman 52
+=== base-a: 
+✓ Qwen4 ready in 209s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-base-a one user: all 173.10000000000002 | code 233.25 prose 129.8 structured 211.0 chat 137.35
+vs-base-a 4 users: total [301.8] | per-stream median [96.6] worst 69.7 | first word max 0.09s
+vs-base-a 16 users: total [564.9] | per-stream median [56.6] worst 40.2 | first word max 1.04s
+temps: dexter 70 nothuman 52
+=== be5-b: DFLASH_DIR=/srv/qtp/models/dflash-be5
+✓ Qwen4 ready in 209s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-be5-b one user: all 177.7 | code 240.8 prose 130.65 structured 204.1 chat 136.45
+vs-be5-b 4 users: total [310.3] | per-stream median [100.8] worst 69.8 | first word max 0.09s
+vs-be5-b 16 users: total [569.0] | per-stream median [58.1] worst 38.1 | first word max 1.01s
+temps: dexter 70 nothuman 52
+=== base-b: 
+✓ Qwen4 ready in 208s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-base-b one user: all 170.4 | code 218.4 prose 138.75 structured 227.1 chat 129.60000000000002
+vs-base-b 4 users: total [295.6] | per-stream median [104.8] worst 63.7 | first word max 0.09s
+vs-base-b 16 users: total [554.6] | per-stream median [58.6] worst 39.2 | first word max 1.06s
+temps: dexter 72 nothuman 51
+SWEEPDONE

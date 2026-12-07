@@ -279,3 +279,17 @@ All within noise of the base (168-184 across four base runs). Blackfrost's draft
 better than RadixArk's on our weights. Fresh-clone test of the release repo on dexter + nothuman: `setup.sh` (weights
 already present, reused) then `./serve.sh fast`: ready in 209 s, 174 tok/s one user (code 221, prose 135, chat 133),
 280 at 4 users; `./serve.sh stop` stopped both.
+
+## 8 Dec: interim BE-matched DFlash2 drafter on TP2 (run5 interim, trained on BE's own outputs)
+
+Two rounds each, alternating, same recipe otherwise:
+
+| | 1 user all (code / prose / chat) | 4 users | 16 users |
+|---|---|---|---|
+| BE-matched interim, round a | 169 (241 / 135 / 138) | 322 | 579 |
+| BE-matched interim, round b | 178 (241 / 131 / 136) | 310 | 569 |
+| RadixArk stock, round a | 173 (233 / 130 / 137) | 302 | 565 |
+| RadixArk stock, round b | 170 (218 / 139 / 130) | 296 | 555 |
+
+Small, consistent gain on code (241 both rounds vs 218-233) and 2-7% at 4-16 users; prose and chat unchanged. Matches
+its offline acceptance (+0.6% overall, +1.8% on code). The final checkpoint will be tested when it lands.
