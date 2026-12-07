@@ -1,0 +1,31 @@
+=== be5f-a: DFLASH_DIR=/srv/qtp/models/dflash-be5f
+✓ Qwen4 ready in 208s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-be5f-a one user: all 166.55 | code 227.05 prose 134.75 structured 215.75 chat 127.85
+vs-be5f-a 4 users: total [313.6] | per-stream median [100.8] worst 74.6 | first word max 0.09s
+vs-be5f-a 16 users: total [572.9] | per-stream median [60.4] worst 40.8 | first word max 1.0s
+temps: dexter 70 nothuman 54
+=== base-c: 
+✓ Qwen4 ready in 209s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-base-c one user: all 166.7 | code 228.9 prose 134.4 structured 219.75 chat 137.89999999999998
+vs-base-c 4 users: total [292.9] | per-stream median [102.7] worst 63.0 | first word max 0.09s
+vs-base-c 16 users: total [561.7] | per-stream median [57.8] worst 39.4 | first word max 1.0s
+temps: dexter 73 nothuman 54
+=== be5f-b: DFLASH_DIR=/srv/qtp/models/dflash-be5f
+✓ Qwen4 ready in 210s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-be5f-b one user: all 169.7 | code 242.39999999999998 prose 127.0 structured 203.0 chat 147.3
+vs-be5f-b 4 users: total [341.8] | per-stream median [103.5] worst 70.3 | first word max 0.09s
+vs-be5f-b 16 users: total [582.0] | per-stream median [57.4] worst 41.6 | first word max 1.0s
+temps: dexter 74 nothuman 54
+=== base-d: 
+✓ Qwen4 ready in 213s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-base-d one user: all 171.64999999999998 | code 240.3 prose 133.8 structured 213.95 chat 132.2
+vs-base-d 4 users: total [288.1] | per-stream median [97.2] worst 69.1 | first word max 0.09s
+vs-base-d 16 users: total [541.5] | per-stream median [54.8] worst 38.2 | first word max 1.08s
+temps: dexter 75 nothuman 55
+=== be5f-c: DFLASH_DIR=/srv/qtp/models/dflash-be5f
+✓ Qwen4 ready in 207s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-be5f-c one user: all 172.75 | code 240.25 prose 141.3 structured 220.25 chat 134.95
+vs-be5f-c 4 users: total [303.7] | per-stream median [99.1] worst 70.0 | first word max 0.09s
+vs-be5f-c 16 users: total [585.5] | per-stream median [55.7] worst 42.1 | first word max 1.0s
+temps: dexter 75 nothuman 55
+SWEEPDONE
