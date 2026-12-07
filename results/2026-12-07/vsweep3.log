@@ -1,0 +1,25 @@
+=== drafthead-off: DFLASH_DRAFT_HEAD=off
+✓ Qwen4 ready in 210s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-drafthead-off one user: all 167.25 | code 229.55 prose 131.25 structured 201.3 chat 131.05
+vs-drafthead-off 4 users: total [295.9] | per-stream median [100.5] worst 64.9 | first word max 0.09s
+vs-drafthead-off 16 users: total [549.6] | per-stream median [55.5] worst 37.8 | first word max 1.01s
+temps: dexter 73 nothuman 53
+=== skinny0: SKINNY_GEMM=0
+✓ Qwen4 ready in 185s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-skinny0 one user: all 170.65 | code 227.95 prose 134.35000000000002 structured 229.85 chat 121.7
+vs-skinny0 4 users: total [300.3] | per-stream median [101.9] worst 71.6 | first word max 0.09s
+vs-skinny0 16 users: total [544.0] | per-stream median [54.0] worst 38.7 | first word max 1.0s
+temps: dexter 73 nothuman 53
+=== nccl: ROCE_ALLREDUCE=0
+✓ Qwen4 ready in 214s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-nccl one user: all 156.95 | code 204.3 prose 112.94999999999999 structured 192.6 chat 122.9
+vs-nccl 4 users: total [304.4] | per-stream median [91.2] worst 73.1 | first word max 0.11s
+vs-nccl 16 users: total [509.9] | per-stream median [54.2] worst 35.3 | first word max 0.99s
+temps: dexter 73 nothuman 52
+=== batched16k: MAX_BATCHED=16384
+✓ Qwen4 ready in 214s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-batched16k one user: all 164.7 | code 217.1 prose 135.25 structured 207.25 chat 137.05
+vs-batched16k 4 users: total [317.0] | per-stream median [112.7] worst 85.7 | first word max 0.09s
+vs-batched16k 16 users: total [559.7] | per-stream median [57.3] worst 39.6 | first word max 1.0s
+temps: dexter 73 nothuman 53
+SWEEPDONE

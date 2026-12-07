@@ -1,0 +1,25 @@
+=== moe-b12x: MOE_BACKEND=flashinfer_b12x
+✓ Qwen4 ready in 216s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-moe-b12x one user: all 224.35000000000002 | code 53.7 prose 261.04999999999995 structured 272.95000000000005 chat 55.849999999999994
+vs-moe-b12x 4 users: total [167.6] | per-stream median [42.8] worst 42.0 | first word max 0.09s
+vs-moe-b12x 16 users: total [425.8] | per-stream median [58.2] worst 28.4 | first word max 1.0s
+temps: dexter 77 nothuman 54
+=== spec5: NUM_SPEC=5
+✓ Qwen4 ready in 209s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-spec5 one user: all 172.7 | code 207.75 prose 127.85000000000001 structured 208.2 chat 131.5
+vs-spec5 4 users: total [309.9] | per-stream median [103.0] worst 74.8 | first word max 0.1s
+vs-spec5 16 users: total [617.0] | per-stream median [60.9] worst 43.4 | first word max 1.03s
+temps: dexter 71 nothuman 53
+=== spec9: NUM_SPEC=9
+✓ Qwen4 ready in 214s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-spec9 one user: all 172.89999999999998 | code 211.05 prose 125.9 structured 216.6 chat 126.0
+vs-spec9 4 users: total [260.2] | per-stream median [96.0] worst 64.8 | first word max 0.09s
+vs-spec9 16 users: total [512.8] | per-stream median [50.6] worst 35.7 | first word max 1.01s
+temps: dexter 69 nothuman 53
+=== kv-fp8: KV_DTYPE=fp8 BLOCK_SIZE=2304
+✓ Qwen4 ready in 216s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-kv-fp8 one user: all 179.25 | code 230.7 prose 133.64999999999998 structured 199.45 chat 130.75
+vs-kv-fp8 4 users: total [308.5] | per-stream median [101.5] worst 62.1 | first word max 0.08s
+vs-kv-fp8 16 users: total [546.4] | per-stream median [54.5] worst 38.2 | first word max 0.87s
+temps: dexter 73 nothuman 53
+SWEEPDONE

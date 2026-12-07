@@ -1,82 +1,123 @@
 # Qwen4-35B-A3B-BE on two DGX Sparks (TP2)
 
-**Private work in progress.** Our uncensored Qwen4-35B-A3B-BE served tensor-parallel across two DGX Sparks. The main
-build is vLLM (claidler's two-Spark recipe) running **our own NVFP4 checkpoint**; the second is
-[Hibana](https://github.com/sharar-project/hibana) with two patches, which scales further for very many users.
+Serve our uncensored Qwen4-35B-A3B ("Blackwell Edition", BE) **split across two NVIDIA DGX Sparks** (tensor parallel,
+TP2) over their ConnectX-7 link. It is faster than one Spark for a single user, and much faster per user when many
+people share it.
 
-## Results (7 Dec 2026, dexter + nothuman, our weights)
+The engine is vLLM, launched with [claidler's two-Spark recipe](https://github.com/claidler/qwen4-35b-a3b-dgx-spark)
+plus one small patch. The weights are our own NVFP4 checkpoint,
+[BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4), with its
+mixed-precision experts (calibrated on our model's own answers) loaded as they are. RadixArk's DFlash2 drafter guesses
+7 tokens a round.
 
-All numbers come from `bench/tpbench.py`: a fresh tagged prompt on every request, greedy decoding, thinking off,
-400-token answers. Speeds are tok/s.
+One Spark only? Use [qwen4-be-spark](https://github.com/Blackwellboy/qwen4-be-spark) (one user) or
+[qwen4-be-spark-multi](https://github.com/Blackwellboy/qwen4-be-spark-multi) (several users).
 
-| | 1 user (code / prose / chat) | 4 users | 8 users | 16 users | 32 users | 64 users | 108K prompt read | MMLU-Pro |
-|---|---|---|---|---|---|---|---|---|
-| **Two Sparks, vLLM, our NVFP4 experts** (`serve-vllm-tp2.sh`) | **168-180 (221-226 / 128-130 / 137-144)** | **313-345** | 400-440 | 568-827 | 901-1,155 | 938-1,136 | **16.6 s** | **81.5%** |
-| Two Sparks, vLLM, claidler 4-bit on our FP8 | 168-189 (226-230 / 118-119 / 123-143) | 294-392 | 376-482 | 579-772 | 869-1,076 | 925-1,085 | 17.0 s | 77.5% |
-| Two Sparks, Hibana fast (DFlash2) | 136-147 (181-199 / 101-109 / 105-116) | 230-284 | 362-414 | 580-731 | | | 16.7 s | 79.5% |
-| Two Sparks, Hibana throughput (MTP, 128 seats) | 105 | | 357-391 | 674-824 | | 1,272-1,328 | | |
-| One Spark, Basalt release (our best single box) | 158 (197 / 123 / 122) | 146-162 | 201-210 | 201-207 | | | 25.6 s | 80.0% |
-| One Spark, vLLM, our NVFP4 experts | 126 (160 / 91 / 91) | 200-246 | 246-291 | 382-507 | 585-719 | | 19.6-22 s | |
+## Speed (tok/s)
 
-Quality of the main build: GSM8K 98.5%, MMLU-Pro 81.5% (the best of every build we ran), tool calls 7/7, thinking 5/5.
+Two DGX Sparks (dexter + nothuman, one 200 Gb/s ConnectX-7 link, both rails). Every request has a fresh unique prompt.
+Greedy, thinking off, 400-token answers, measured 7 Dec 2026 with `bench/tpbench.py`. Ranges are across runs.
 
-What this means:
+| | 1 user (code / prose / chat) | 4 users | 8 users | 16 users | 32 users | 64 users | 108K-token prompt: read |
+|---|---|---|---|---|---|---|---|
+| **This recipe, two Sparks** | **168-180 (221-229 / 128-135 / 133-144)** | **305-345** | **400-440** | **537-827** | **901-1,155** | 938-1,136 | **16.6 s** |
+| Same engine, one Spark | 126 (160 / 91 / 91) | 200-246 | 246-291 | 382-507 | 585-719 | | 19.6-22 s |
+| Our Basalt build, one Spark, same bench | 158 (197 / 123 / 122) | 146-162 | 201-210 | 201-207 | | | 25.6 s |
 
-- **One user:** two Sparks with vLLM beat our best single Spark: 168-180 vs 158 overall, 221-226 vs 197 on code.
-- **TP2 or two separate Sparks?** Up to about 32 users, TP2 is as good or better: at 16 users each person gets 57-68
-  tok/s on TP2 against 35-48 on two separate copies, long prompts are read faster, and all memory forms one pool
-  (14.5M KV tokens, 1M context per request). From about 64 users, two separate copies give ~25% more total tokens
-  and survive one box failing. For 64-128 users on one TP2 pair, Hibana throughput goes furthest (up to 1,799 at 128).
-- **Why Hibana TP2 is slower than one Spark for one user:** see below.
+Total tok/s for all users at once. Per user at 16 users: 57-68 tok/s on two Sparks, 33-40 on one.
 
-## Why Hibana on two Sparks is slower than one Spark for a single user
+Decode speed while answering a 108K-token prompt: 123-255 tok/s. Memory for context: 14.5 million KV tokens across
+both Sparks, up to 1M tokens per request.
 
-Basalt, our fastest one-Spark engine, has no tensor parallel, so Hibana TP2 starts ~25% behind per Spark.
-Qwen4-35B-A3B only touches ~3B parameters per token, so halving the weights saves little, while every speculative
-round adds a replicated drafter and about 80 network all-reduces: 24.4 ms per round at 3.47 tokens, about 140 tok/s.
-vLLM's TP2 path (RoCEnante one-shot all-reduce on both rails, fused DFlash2 verify) cuts that overhead, which is why
-it overtakes the single Spark.
+## Quality
 
-## Other builds checked
+Same scripts as our other builds (`quality/qual.py`), greedy:
 
-- **cfkydev (SGLang TP2), JimmyHungTW (TensorFold TP2), JMNI-Labs (Flare):** all below ours on code, prose and many
-  users by their own published numbers. JMNI's big numbers (760 tok/s, 29K prefill) are RTX 5090 numbers; they have no
-  Qwen4 TP2 build. joeynyc: no public Qwen4 TP2 build. Details and links in `docs/NOTES.md`.
-- **claidler's vLLM recipe** claims ~234 on stock FP8; on our harness and weights it measured 168-189. Its 4-bit
-  load-time experts cost ~4 points of MMLU-Pro; using our own NVFP4 experts instead keeps the speed and the quality.
+| | GSM8K (200, thinking on) | MMLU-Pro (200) | Tool calls | Thinking split |
+|---|---|---|---|---|
+| **This recipe** | **98.5%** | **81.5%** | 7/7 | 5/5 |
+| claidler's default (4-bit experts made at load from FP8) | 98.0% | 77.5% | 7/7 | 5/5 |
+| Our Basalt build, one Spark | 97.5% | 80.5% | 7/7 | 5/5 |
 
-## Setup: vLLM two-Spark build (main)
+Using our own NVFP4 experts instead of claidler's load-time 4-bit experts keeps the same speed and gives back the
+4 points of MMLU-Pro.
 
-1. Both Sparks: ConnectX-7 linked on both rails, passwordless ssh head to worker, Docker with
-   `vllm/vllm-openai:qwen4`. Put our NVFP4 checkpoint (`Ours-Heretic-NVFP4-s6t149`) and RadixArk's DFlash2 drafter at
-   the same paths on both. If the worker can only reach the weights over a slow NAS, vLLM times out while loading:
-   share the head's local copy over the RoCE link instead (commands in `scripts/serve-vllm-tp2.sh`).
-2. Clone [claidler/qwen4-35b-a3b-dgx-spark](https://github.com/claidler/qwen4-35b-a3b-dgx-spark) (tested at
-   6459eeb) on the head.
-3. Head: `CLAIDLER=... MODEL_DIR=... DFLASH_DIR=... PEER=<worker IP> scripts/serve-vllm-tp2.sh fast` (16 seats) or
-   `throughput` (64 seats). It applies `patches/0003` (a quant-config override and a longer engine-ready timeout) and
-   serves on :8000 as `qwen-4`.
+## Two Sparks together (TP2), or two separate Sparks?
 
-## Setup: Hibana two-Spark build
+Two separate Sparks means each Spark runs its own copy and a load balancer splits the users. We measured one Spark with
+N/2 users and doubled it (the two boxes share nothing).
 
-1. Both Sparks: ConnectX-7 linked, passwordless ssh from head to worker, the same user-independent paths. Copy our
-   NVFP4 weights (`BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4`) and RadixArk's DFlash2 drafter to local disk, then run
-   `scripts/setup-node.sh MODEL_DIR DRAFT_DIR` on each.
-2. Give both RoCE twins (`enp1s0f0np0`, `enP2p1s0f0np0`) an IPv4 address on each Spark. Hibana's RDMA all-reduce needs
-   two devices, and it is 10-15% faster than NCCL.
-3. Head only: `scripts/install-hibana.sh` (Hibana 8969714 + `patches/`).
-4. Head: `PEER=<worker IP> scripts/serve-tp2.sh fast` for 1-4 users, or `throughput` for many.
+| Users | TP2: total (each user) | Two separate: total (each user) | Better |
+|---|---|---|---|
+| 1 | 168-180 | 126 (158 with Basalt) | TP2 |
+| 4 | 313-345 (103-128) | 217-335 (75-108) | TP2 |
+| 8 | 400-440 (61-73) | 399-491 (62-82) | about equal |
+| 16 | 568-827 (57-68) | 493-583 (35-48) | TP2 |
+| 32 | 901-1,155 (38-47) | 764-1,013 (34-40) | TP2, slightly |
+| 64 | 938-1,136 (17-23) | 1,170-1,439 (24-31) | two separate |
 
-## Patches
+Up to about 32 users, TP2 is as good or better. It also reads long prompts faster and gives one big memory pool for long
+contexts. From about 64 users, two separate copies produce more in total and keep serving if one Spark fails.
 
-- `0001`: allow Qwen4 under `--tp 2`, opt-in NVFP4 KV on two Sparks (`HIBANA_TP_NVFP4_KV=1`, measured slightly
-  slower), and `HIBANA_TP_SKIP_COPY=1` so the launcher does not rsync 45 GB of weights to the peer.
-- `0002`: DFlash2 on two Sparks. Upstream wraps the vocabulary-parallel lm_head in a `ShortlistHead`, so each Spark
-  drafted from its own half of the vocabulary and the two verified different drafts, which garbled the output. The
-  patch uses `VocabParallelHead` (with a `topk`), and both Sparks now draft identical tokens.
-  `HIBANA_DEBUG_DRAFTS=1` checks this live.
-- `0003` (claidler's start.sh): `QUANT_CONFIG_OVERRIDE` so our NVFP4 experts load as-is while the dense trunk is
-  quantized at load (`scripts/qc-trunk4.json`), and `VLLM_ENGINE_READY_TIMEOUT_S=3600` for slow first loads.
+## Setup
 
-Credits: claidler's qwen4-35b-a3b-dgx-spark recipe and the vLLM qwen4 image, Hibana (sharar-project, Apache-2.0),
-RadixArk's DFlash2 drafter.
+Two DGX Sparks connected by ConnectX-7 (both rails), passwordless ssh from the head to the worker, Docker on both, and
+~50 GB free on a **local** disk on each. Weights on a slow network disk made vLLM's load time out in our test.
+
+```sh
+git clone https://github.com/Blackwellboy/qwen4-be-spark-tp2 && cd qwen4-be-spark-tp2
+WORKER=192.168.110.14 ./setup.sh   # claidler at the tested commit + patch, vLLM image, weights + drafter on both Sparks
+./serve.sh                         # fast: up to 16 users.  ./serve.sh throughput: up to 64.  ./serve.sh stop
+```
+
+OpenAI-compatible API at `http://127.0.0.1:8000/v1`, model name `qwen-4`. The first start takes about 4 minutes.
+Thinking is on by default. Turn it off per request with `"chat_template_kwargs": {"enable_thinking": false}`. vLLM
+returns the thinking in the `reasoning` field.
+
+What `serve.sh` sets: claidler's `--lossless` profile (it keeps the checkpoint's own weights), `MOE_BACKEND=humming`
+(W4A16 kernels for our NVFP4 experts), `qc-trunk4.json` (turns the dense trunk into NVFP4 weight-only and the output
+head into FP8 at load), DFlash2 with 7 draft tokens, NVFP4 KV cache, and claidler's RoCE all-reduce on both rails.
+
+The patch (`patches/0001`) adds three things to claidler's `start.sh`: `QUANT_CONFIG_OVERRIDE` (so our experts load as
+they are), `VLLM_ENGINE_READY_TIMEOUT_S=3600` (slow first loads no longer kill the worker), and `NUM_SPEC` (drafter depth).
+
+Heat: one Spark reached 88 °C at the end of an hour of back-to-back benchmarks. Give them airflow.
+
+## What we tried that did not help
+
+12 settings on top of this recipe, one-user speed (`results/2026-12-07/vsweep*.log`). Everything landed at 164-179 tok/s,
+which is within run-to-run noise:
+
+- MoE kernels Marlin and auto: no change. FlashInfer b12x breaks the output on this checkpoint.
+- Drafter depth 5 or 9 instead of 7, FP8 instead of NVFP4 KV cache, BF16 draft head, skinny GEMM off, prefill batch 16K.
+- The one setting that matters is the RoCE all-reduce. With plain NCCL, speed drops 7-10% (157).
+
+The drafter guesses 3.1-3.5 tokens a round (about 19.5 ms a round on two Sparks, 26 ms on one). The next gains need a
+better-matched drafter or new kernels, not settings.
+
+## Alternative: Hibana TP2 (best for 64-128 users)
+
+`hibana/` holds our two patches that add Qwen4 to [Hibana](https://github.com/sharar-project/hibana)'s two-Spark mode
+(Hibana `8969714`). Patch 0002 fixes DFlash2 on two Sparks: upstream drafted from each Spark's half of the vocabulary,
+which garbled the output. It is slower for one user (136-147 tok/s; quality GSM8K 97.0%, MMLU-Pro 79.5%). Its
+throughput mode serves 128 users: 1,272-1,328 tok/s at 64 users and up to 1,799 at 128. Setup notes are in
+`results/2026-12-07/NOTES.md`.
+
+## Other two-Spark builds we checked (their own published numbers)
+
+cfkydev (SGLang TP2): code 162, prose 97, 303 total at 16 users. JimmyHungTW (TensorFold TP2): 102-108 for one user,
+402 at 16. JMNI-Labs: no Qwen4 two-Spark build (their 760 tok/s figure is from an RTX 5090). claidler's default
+claims ~234 on stock FP8; on our bench and weights it measured 168-189. Details: `results/2026-12-07/NOTES.md`.
+
+## Tested versions
+
+claidler/qwen4-35b-a3b-dgx-spark `6459eeb` (Apache-2.0) with `patches/0001`, image `vllm/vllm-openai:qwen4`. Weights
+`BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4`, drafter `RadixArk/Qwen4-35B-A3B-Dflash2` (`cb9d9b21`). Two DGX Sparks on one
+200 Gb/s ConnectX-7 link. All raw runs: `results/2026-12-07/runs.jsonl`.
+
+## Credits
+
+[claidler](https://github.com/claidler/qwen4-35b-a3b-dgx-spark) for the two-Spark vLLM recipe and RoCE all-reduce ·
+[vLLM](https://github.com/vllm-project/vllm) · [Hibana](https://github.com/sharar-project/hibana) by the
+sharar-project authors · [RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) for DFlash2 ·
+[Qwen](https://huggingface.co/Qwen) for the model · [p-e-w](https://github.com/p-e-w/heretic) for Heretic.

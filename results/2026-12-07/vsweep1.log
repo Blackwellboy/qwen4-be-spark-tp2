@@ -1,0 +1,19 @@
+=== base: 
+✓ Qwen4 ready in 215s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-base one user: all 168.95 | code 228.60000000000002 prose 135.25 structured 224.55 chat 132.7
+vs-base 4 users: total [305.3] | per-stream median [99.8] worst 76.9 | first word max 0.09s
+vs-base 16 users: total [537.0] | per-stream median [51.6] worst 35.3 | first word max 1.06s
+temps: dexter 75 nothuman 53
+=== moe-marlin: MOE_BACKEND=marlin
+✓ Qwen4 ready in 220s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-moe-marlin one user: all 169.05 | code 225.85000000000002 prose 122.25 structured 206.95 chat 140.05
+vs-moe-marlin 4 users: total [295.6] | per-stream median [100.3] worst 76.5 | first word max 0.09s
+vs-moe-marlin 16 users: total [568.1] | per-stream median [56.7] worst 37.8 | first word max 1.04s
+temps: dexter 73 nothuman 53
+=== moe-auto: MOE_BACKEND=auto
+✓ Qwen4 ready in 206s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+vs-moe-auto one user: all 163.6 | code 211.75 prose 120.65 structured 208.6 chat 124.05
+vs-moe-auto 4 users: total [272.7] | per-stream median [99.5] worst 64.4 | first word max 0.09s
+vs-moe-auto 16 users: total [515.6] | per-stream median [51.9] worst 36.3 | first word max 1.07s
+temps: dexter 74 nothuman 53
+SWEEPDONE

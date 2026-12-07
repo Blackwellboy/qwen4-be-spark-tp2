@@ -3,5 +3,5 @@
 set -euo pipefail
 cd /srv/qtp && git clone https://github.com/sharar-project/hibana && cd hibana
 git checkout 8969714
-git am "$(dirname "$(readlink -f "$0")")"/../patches/*.patch
+git am "$(dirname "$(readlink -f "$0")")"/*.patch
 ~/.local/bin/uv sync --frozen

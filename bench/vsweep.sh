@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Internal sweep script used on 7 Dec (paths are our lab layout: /srv/qtp on dexter, worker nothuman). Kept for reference.
 # vLLM TP2 sweep on dexter (head) + nothuman (worker). usage: vsweep.sh NAME "ENV=VAL ..." [NAME "ENV..."]...
 # Base = winning build (our NVFP4 experts, humming MoE, trunk NVFP4 at load, DFlash2 k=7, NVFP4 KV, 16 seats).
 set -u

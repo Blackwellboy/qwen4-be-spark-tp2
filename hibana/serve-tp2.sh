@@ -5,7 +5,7 @@
 #   throughput  many users: MTP, up to 128 requests
 # OpenAI/Anthropic API on http://127.0.0.1:30008
 set -euo pipefail
-: "${PEER:?set PEER to the worker Spark's address on the RoCE link}"
+: "${PEER:?set PEER to the address of the worker Spark on the RoCE link}"
 PROFILE=${1:-fast}
 cd /srv/qtp/hibana
 export HIBANA_TP_PEER=$PEER HIBANA_TP_SKIP_COPY=1 HIBANA_HF_CACHE=/srv/qtp/hfcache HF_HUB_OFFLINE=1 \
