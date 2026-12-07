@@ -30,11 +30,23 @@ if [ -z "$HF" ]; then
   [ -x "$HERE/.venv/bin/hf" ] || { python3 -m venv "$HERE/.venv" && "$HERE/.venv/bin/pip" install -q -U huggingface_hub; }
   HF="$HERE/.venv/bin/hf"
 fi
-"$HF" download "$WEIGHTS" --local-dir "$MODELS/$WDIR"
-"$HF" download "$DRAFT" --local-dir "$MODELS/$DDIR"
-echo "copying weights to the worker ($WORKER:$WORKER_MODELS) over the ConnectX-7 link"
-ssh -o BatchMode=yes "$WORKER" "mkdir -p '$WORKER_MODELS'"
-rsync -a --info=progress2 --exclude .cache "$MODELS/$WDIR" "$MODELS/$DDIR" "$WORKER:$WORKER_MODELS/"
+have() { # every shard the index names is present (lets you reuse weights you already have)
+  python3 - "$1" <<'PY'
+import json, os, sys
+d = sys.argv[1]; p = os.path.join(d, "model.safetensors.index.json")
+ok = os.path.exists(p) and all(os.path.exists(os.path.join(d, f)) for f in set(json.load(open(p))["weight_map"].values()))
+sys.exit(0 if ok else 1)
+PY
+}
+have "$MODELS/$WDIR" || "$HF" download "$WEIGHTS" --local-dir "$MODELS/$WDIR"
+[ -f "$MODELS/$DDIR/model.safetensors" ] || "$HF" download "$DRAFT" --local-dir "$MODELS/$DDIR"
+if ssh -o BatchMode=yes "$WORKER" "[ -f '$WORKER_MODELS/$WDIR/config.json' ] && [ -f '$WORKER_MODELS/$DDIR/model.safetensors' ]"; then
+  echo "worker already has the weights at $WORKER_MODELS"
+else
+  echo "copying weights to the worker ($WORKER:$WORKER_MODELS) over the ConnectX-7 link"
+  ssh -o BatchMode=yes "$WORKER" "mkdir -p '$WORKER_MODELS'"
+  rsync -aL --info=progress2 --exclude .cache "$MODELS/$WDIR" "$MODELS/$DDIR" "$WORKER:$WORKER_MODELS/"
+fi
 
 printf 'WORKER=%q\nMODELS=%q\n' "$WORKER" "$MODELS" > "$HERE/.env"
 echo "ready: ./serve.sh   (OpenAI API on http://127.0.0.1:8000/v1, model qwen-4)"
