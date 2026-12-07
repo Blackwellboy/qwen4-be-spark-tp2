@@ -21,7 +21,7 @@ Started 7 Dec 2026 (03:10 AEDT). Sparks: dexter (rank 0) + nothuman (rank 1). Ne
 - Hibana TP needs the same paths on both ranks: `/srv/qtp/{hibana,hfcache,models}` on both (sudo mkdir, chown).
 - Our NVFP4 (`Ours-Heretic-NVFP4-s6t149`): dexter local copy; nothuman reads the NAS (no room). NAS reads ~60 MB/s.
 - Disk: removed dexter's docker build cache and two duplicate NVFP4 folders (Fast and stock, both on the NAS with matching
-  sizes), and nothuman's two GLM-5.3 images (Aaron OK'd).
+  sizes), and nothuman's two GLM-5.3 images.
 - `tpbench.py`: fresh tagged prompt every request; one user by kind; N users total + per-stream; long prompts.
 
 ## 7 Dec, 03:40-05:00 AEDT: Hibana TP2 running
@@ -108,7 +108,7 @@ depth 7 base 137 / 138 (code 172 / 182, prose 92 / 100); BF16 drafter 132 / 142;
 user whatever the drafter settings. Going past it needs kernel work (round time 24 ms: replicated 5-layer drafter
 + 2 all-reduces per layer) or another engine.
 
-## Why two Sparks are slower than one for a single user (answer given to Aaron, 7 Dec)
+## Why two Sparks are slower than one for a single user
 
 1. **Basalt can't span two machines.** Our fastest one-Spark engine (Basalt + GPTQ pack + DFlash2) has no tensor
    parallel, so TP2 has to use another engine. Hibana is the only one with a working Qwen4 TP2 path (after our 2 patches).
@@ -212,7 +212,7 @@ claidler `--lossless` + `MOE_BACKEND_OVERRIDE=auto` + `QUANT_CONFIG_OVERRIDE=qc-
 override). 64-seat version: 8 users 400-440, 32 users 901-1,155, 64 users 938-1,136; 27K read 4.0 s, 108K read 16.6 s
 (decode 123-255). KV 14.5M tokens, 1M context per request.
 
-### TP2 vs two separate Sparks (Aaron's question), same build, same harness
+### TP2 vs two separate Sparks, same build, same harness
 
 "Two separate Sparks" = each Spark serves its own copy behind a round-robin balancer, so N users = N/2 per Spark;
 measured on one Spark (dexter, single mode, 5.8M KV, 262K context per request by default) and doubled, since the two
@@ -261,7 +261,7 @@ draft head, NVFP4 KV, RoCEnante all-reduce, 16 seats. (Correction: claidler's en
 
 Read: every knob lands within run-to-run noise (165-180) except RoCEnante all-reduce (+7-10%, already on) and b12x
 (broken on our checkpoint). Spec metrics: mean acceptance 3.1-3.5 tokens per round, ~19.5 ms per round at one user
-(one Spark: ~26 ms). The remaining levers are a better-matched drafter (the speed thread is training one on BE's own
+(one Spark: ~26 ms). The remaining levers are a better-matched drafter (one is being trained on BE's own
 outputs; candidates will be tested here) or kernel work. Sweep 4 (NVFP4 lm_head, depth 6, combined) is queued.
 Script: `tp2/vsweep.sh`.
 
