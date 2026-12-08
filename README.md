@@ -30,6 +30,10 @@ Greedy, thinking off, 400-token answers, measured 7 Dec 2026 with `bench/tpbench
 columns above were measured with the stock drafter. Answers are identical either way: every drafted token is checked.
 Use the stock drafter with `DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2 ./setup.sh`.
 
+**128 users** (`./serve.sh max`, 8 Dec, matched drafter): 1,221-1,530 tok/s total (13-15 each). It needs the smaller
+GPU share and prefill batch that `max` sets; with the `throughput` settings, claidler's memory guard stopped vLLM under
+128-user load. Same session, 16 users: 632-795, 64 users: 970-1,170, one user: 166 (code 234).
+
 Total tok/s for all users at once. Per user at 16 users: 57-68 tok/s on two Sparks, 33-40 on one.
 
 Decode speed while answering a 108K-token prompt: 123-255 tok/s. Memory for context: 14.5 million KV tokens across
@@ -73,7 +77,7 @@ Two DGX Sparks connected by ConnectX-7 (both rails), passwordless ssh from the h
 ```sh
 git clone https://github.com/Blackwellboy/qwen4-be-spark-tp2 && cd qwen4-be-spark-tp2
 WORKER=192.168.110.14 ./setup.sh   # claidler at the tested commit + patch, vLLM image, weights + our drafter on both Sparks
-./serve.sh                         # fast: up to 16 users.  ./serve.sh throughput: up to 64.  ./serve.sh stop
+./serve.sh                         # fast: up to 16 users.  ./serve.sh throughput: 64.  ./serve.sh max: 128.  ./serve.sh stop
 ```
 
 OpenAI-compatible API at `http://127.0.0.1:8000/v1`, model name `qwen-4`. The first start takes about 4 minutes.
@@ -109,7 +113,7 @@ better-matched drafter or new kernels, not settings.
 `hibana/` holds our two patches that add Qwen4 to [Hibana](https://github.com/sharar-project/hibana)'s two-Spark mode
 (Hibana `8969714`). Patch 0002 fixes DFlash2 on two Sparks: upstream drafted from each Spark's half of the vocabulary,
 which garbled the output. It is slower for one user (136-147 tok/s; quality GSM8K 97.0%, MMLU-Pro 79.5%). Its
-throughput mode serves 128 users: 1,272-1,328 tok/s at 64 users and up to 1,799 at 128. Setup notes are in
+throughput mode serves 128 users: 1,232-1,329 tok/s at 64 users and 1,487-1,829 at 128 (re-measured 8 Dec). Setup notes are in
 `results/2026-12-07/NOTES.md`.
 
 ## Other two-Spark builds we checked (their own published numbers)

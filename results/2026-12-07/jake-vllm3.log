@@ -1,0 +1,6 @@
+✓ Qwen4 ready in 217s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+(EngineCore pid=90) INFO 12-08 03:23:54 [kv_cache_utils.py:1218] GPU KV cache size: 12,231,743 tokens, Maximum concurrency for 1,048,576 tokens per request: 11.67x
+jake-vllm-matched-seats128-u060-b4k 128 users: total [1221.2, 1530.0] | per-stream median [13.1, 14.8] worst 9.5 | first word max 1.6s
+jake-vllm-matched-seats128-u060-b4k 64 users: total [969.5, 1170.1] | per-stream median [17.6, 23.6] worst 13.9 | first word max 0.78s
+2026-12-08T03:12:14+00:00 [memguard] EMERGENCY KILL qwen4-vllm: MemAvail=6256MiB < 10240MiB
+2026-12-08T03:19:38+00:00 [memguard] EMERGENCY KILL qwen4-vllm: MemAvail=9672MiB < 10240MiB

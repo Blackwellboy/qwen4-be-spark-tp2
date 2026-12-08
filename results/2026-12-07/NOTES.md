@@ -305,3 +305,15 @@ Alternating rounds, same recipe otherwise:
 
 One user: no change. Several users: +10% at 4 and +5% at 16, consistent across rounds (fewer rejected drafts matter
 more when the GPU is shared). Greedy output is unchanged by the drafter (speculative decoding verifies every token).
+
+## 8 Dec: 16/64/128 users, compared with jakeharrisdev's post (Hibana over RDMA, two Sparks: 128 tok/s one user, ~395 at 16, ~1,180 at 128; their harness)
+
+| Two Sparks, our weights, tpbench | 1 user | 16 users | 64 users | 128 users |
+|---|---|---|---|---|
+| vLLM public recipe, matched drafter, 128 seats (GPU_UTIL 0.60, MAX_BATCHED 4096) | 166 (code 234) | 632-795 | 970-1,170 | 1,221-1,530 |
+| Hibana TP2 throughput (MTP, 128 seats) | 109 | 656-797 | 1,232-1,329 | 1,487-1,829 |
+| jakeharrisdev (their post) | 128 | ~395 | | ~1,180 |
+
+At GPU_UTIL 0.65 with 128 seats the head's MemAvail fell to 6 GB under 128-user load and claidler's memguard killed vLLM
+(also once at boot with 0.55 + 8K batch). 0.60 + 4K prefill batch ran clean; added as `./serve.sh max`.
+Note: nothuman runs a GPU clock-cap service (2,000 MHz) that dexter does not; all two-Spark numbers include it.
