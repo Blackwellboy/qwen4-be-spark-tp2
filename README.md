@@ -7,8 +7,9 @@ people share it.
 The engine is vLLM, launched with [claidler's two-Spark recipe](https://github.com/claidler/qwen4-35b-a3b-dgx-spark)
 plus one small patch. The weights are our own NVFP4 checkpoint,
 [BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4), with its
-mixed-precision experts (calibrated on our model's own answers) loaded as they are. RadixArk's DFlash2 drafter guesses
-7 tokens a round.
+mixed-precision experts (calibrated on our model's own answers) loaded as they are. Our DFlash2 drafter,
+[BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2), trained on
+this model's own answers, guesses 7 tokens a round.
 
 One Spark only? Use [qwen4-be-spark](https://github.com/Blackwellboy/qwen4-be-spark) (one user) or
 [qwen4-be-spark-multi](https://github.com/Blackwellboy/qwen4-be-spark-multi) (several users).
@@ -23,6 +24,11 @@ Greedy, thinking off, 400-token answers, measured 7 Dec 2026 with `bench/tpbench
 | **This recipe, two Sparks** | **168-184 (221-229 / 125-135 / 126-144)** | **280-345** | **400-440** | **537-827** | **901-1,155** | 938-1,136 | **16.6 s** |
 | Same engine, one Spark | 126 (160 / 91 / 91) | 200-246 | 246-291 | 382-507 | 585-719 | | 19.6-22 s |
 | Our Basalt build, one Spark, same bench | 158 (197 / 123 / 122) | 146-162 | 201-210 | 201-207 | | | 25.6 s |
+
+**Our matched drafter (default since 8 Dec)** against RadixArk's stock drafter, alternating rounds in one session:
+1 user 167-173 vs 167-172 (the same), 4 users 304-342 vs 288-293 (+10%), 16 users 573-586 vs 542-562 (+5%). The other
+columns above were measured with the stock drafter. Answers are identical either way: every drafted token is checked.
+Use the stock drafter with `DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2 ./setup.sh`.
 
 Total tok/s for all users at once. Per user at 16 users: 57-68 tok/s on two Sparks, 33-40 on one.
 
@@ -66,7 +72,7 @@ Two DGX Sparks connected by ConnectX-7 (both rails), passwordless ssh from the h
 
 ```sh
 git clone https://github.com/Blackwellboy/qwen4-be-spark-tp2 && cd qwen4-be-spark-tp2
-WORKER=192.168.110.14 ./setup.sh   # claidler at the tested commit + patch, vLLM image, weights + drafter on both Sparks
+WORKER=192.168.110.14 ./setup.sh   # claidler at the tested commit + patch, vLLM image, weights + our drafter on both Sparks
 ./serve.sh                         # fast: up to 16 users.  ./serve.sh throughput: up to 64.  ./serve.sh stop
 ```
 
@@ -115,7 +121,7 @@ claims ~234 on stock FP8; on our bench and weights it measured 168-189. Details:
 ## Tested versions
 
 claidler/qwen4-35b-a3b-dgx-spark `6459eeb` (Apache-2.0) with `patches/0001`, image `vllm/vllm-openai:qwen4`. Weights
-`BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4`, drafter `RadixArk/Qwen4-35B-A3B-Dflash2` (`cb9d9b21`). Two DGX Sparks on one
+`BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4`, drafter `BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2` (stock: `RadixArk/Qwen4-35B-A3B-Dflash2` `cb9d9b21`). Two DGX Sparks on one
 200 Gb/s ConnectX-7 link. All raw runs: `results/2026-12-07/runs.jsonl`.
 
 ## Credits

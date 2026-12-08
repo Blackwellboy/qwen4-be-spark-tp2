@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/claidler"
 # Our NVFP4 experts load as they are (Humming W4A16 kernels); the dense trunk is turned into NVFP4 weight-only at load
 # time and the output head into FP8 (qc-trunk4.json). DFlash2 drafts 7 tokens a round; KV cache is NVFP4.
-export MODEL_DIR="$MODELS/Qwen4-35B-A3B-BE-NVFP4" DFLASH_DIR="$MODELS/Qwen4-35B-A3B-Dflash2" \
+export MODEL_DIR="$MODELS/Qwen4-35B-A3B-BE-NVFP4" DFLASH_DIR="$MODELS/${DDIR:-Qwen4-35B-A3B-Dflash2}" \
        QUANT_CONFIG_OVERRIDE="$(cat "$HERE/qc-trunk4.json")" MOE_BACKEND=humming
 case "${1:-fast}" in
   fast)       MAX_SEQS=16 WORKER_HOST="$WORKER" exec ./start.sh --lossless ;;

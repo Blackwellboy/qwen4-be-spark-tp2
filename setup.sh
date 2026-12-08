@@ -10,8 +10,8 @@ MODELS="${1:-$HOME/models}"; mkdir -p "$MODELS"; MODELS="$(cd "$MODELS" && pwd)"
 CLAIDLER_COMMIT=6459eeb
 IMAGE=vllm/vllm-openai:qwen4
 WEIGHTS=BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4
-DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2
-WDIR="Qwen4-35B-A3B-BE-NVFP4"; DDIR="Qwen4-35B-A3B-Dflash2"
+DRAFT="${DRAFT:-BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2}"   # our drafter matched to BE; DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2 for the stock one
+WDIR="Qwen4-35B-A3B-BE-NVFP4"; DDIR="${DRAFT##*/}"
 WORKER_HOME="$(ssh -o BatchMode=yes "$WORKER" 'echo $HOME')"
 WORKER_MODELS="${MODELS/#$HOME/$WORKER_HOME}"
 
@@ -48,5 +48,5 @@ else
   rsync -aL --info=progress2 --exclude .cache "$MODELS/$WDIR" "$MODELS/$DDIR" "$WORKER:$WORKER_MODELS/"
 fi
 
-printf 'WORKER=%q\nMODELS=%q\n' "$WORKER" "$MODELS" > "$HERE/.env"
+printf 'WORKER=%q\nMODELS=%q\nDDIR=%q\n' "$WORKER" "$MODELS" "$DDIR" > "$HERE/.env"
 echo "ready: ./serve.sh   (OpenAI API on http://127.0.0.1:8000/v1, model qwen-4)"
