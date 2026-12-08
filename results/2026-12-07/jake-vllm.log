@@ -1,0 +1,13 @@
+✓ Qwen4 ready in 225s at http://127.0.0.1:8000/v1 (model: qwen-4, variant: official, profile: dflash2-lossless)
+jake-vllm-matched-seats128 one user: all 165.75 | code 234.0 prose 120.6 structured 199.7 chat 132.10000000000002
+jake-vllm-matched-seats128 16 users: total [631.7, 795.0] | per-stream median [57.0, 66.0] worst 41.5 | first word max 0.22s
+jake-vllm-matched-seats128 64 users: total [970.0, 1141.9] | per-stream median [18.1, 23.8] worst 13.0 | first word max 0.78s
+Traceback (most recent call last):
+  File "/srv/qtp/tpbench.py", line 118, in <module>
+    main()
+  File "/srv/qtp/tpbench.py", line 95, in main
+    "median": round(st.median(sp), 1), "worst": min(sp), "first_word_max": max(x["ttft"] or 0 for x in xs)})
+                    ^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/statistics.py", line 617, in median
+    raise StatisticsError("no median for empty data")
+statistics.StatisticsError: no median for empty data

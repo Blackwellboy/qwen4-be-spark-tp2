@@ -1,0 +1,5 @@
+UP jake-hibana-thr after 270s
+jake-hibana-thr128 one user: all 108.7 | code 113.85 prose 92.55 structured 118.4 chat 95.3
+jake-hibana-thr128 16 users: total [655.6, 796.5] | per-stream median [52.1, 56.5] worst 42.6 | first word max 0.4s
+jake-hibana-thr128 64 users: total [1231.8, 1329.0] | per-stream median [23.5, 27.2] worst 20.3 | first word max 1.91s
+jake-hibana-thr128 128 users: total [1486.7, 1829.4] | per-stream median [15.2, 16.6] worst 12.7 | first word max 3.95s
