@@ -1,5 +1,8 @@
 # Qwen4-35B-A3B-BE on two DGX Sparks (TP2)
 
+> **Taking over this project?** See [HANDOFF.md](HANDOFF.md) ("Handoff for Aaron's agent").
+
+
 Serve our uncensored Qwen4-35B-A3B ("Blackwell Edition", BE) **split across two NVIDIA DGX Sparks** (tensor parallel,
 TP2) over their ConnectX-7 link. It is faster than one Spark for a single user, and much faster per user when many
 people share it.
