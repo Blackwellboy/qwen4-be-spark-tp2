@@ -2,7 +2,6 @@
 
 
 
-
 Serve our uncensored Qwen4-35B-A3B ("Blackwell Edition", BE) **split across two NVIDIA DGX Sparks** (tensor parallel,
 TP2) over their ConnectX-7 link. It is faster than one Spark for a single user, and much faster per user when many
 people share it.
@@ -79,7 +78,7 @@ Two DGX Sparks connected by ConnectX-7 (both rails), passwordless ssh from the h
 
 ```sh
 git clone https://github.com/Blackwellboy/qwen4-be-spark-tp2 && cd qwen4-be-spark-tp2
-WORKER=192.0.2.14 ./setup.sh   # claidler at the tested commit + patch, vLLM image, weights + our drafter on both Sparks
+WORKER=192.0.2.14 ./setup.sh   # set WORKER to your worker's ConnectX-7 address; claidler at the tested commit + patch, vLLM image, weights + our drafter on both Sparks
 ./serve.sh                         # fast: up to 16 users.  ./serve.sh throughput: 64.  ./serve.sh max: 128.  ./serve.sh stop
 ```
 
